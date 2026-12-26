@@ -58,13 +58,45 @@ button:active{filter:brightness(1.35);transform:scale(.96)}button{cursor:pointer
 #pause{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 12px);z-index:3;pointer-events:auto;border-radius:50%;width:34px;height:34px;font-size:13px;opacity:.8}
 #modal .foot{font:10px Arial,sans-serif;color:#9e988c;line-height:1.5;margin-top:12px}
 @media(min-width:700px){#controls{max-width:680px;left:50%;right:auto;width:calc(100% - 32px);transform:translateX(-50%)}#quest{top:120px}.status{width:200px}}
+
+/* INVENTORY 1.0 */
+.sheet{width:min(520px,100%);max-height:90vh;padding:14px;background:radial-gradient(ellipse at 50% 0%,#393024 0,#171817 36%,#0a0d0e 100%);border:1px solid #9c7b4e;box-shadow:0 24px 80px #000e,inset 0 1px #fff2}
+.sheethead{position:sticky;top:-14px;z-index:3;background:linear-gradient(180deg,#211f1b 80%,transparent);padding:10px 0 13px}
+.sheet h2{font-size:17px;letter-spacing:.16em}
+.tabs{position:sticky;top:42px;z-index:3;background:#121514;padding:7px 0;border-bottom:1px solid #b18b5433}
+.tabs button{font-size:9px;letter-spacing:.08em}
+.inventory-head{display:flex;justify-content:space-between;align-items:center;margin:10px 0;color:#b9aa8e;font:10px Arial,sans-serif;letter-spacing:.12em}
+.inv-filters{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.inv-filters button{flex:1;min-width:66px;padding:8px 7px;border-radius:5px;font-size:9px;color:#bfb5a1;background:#171b1a}
+.inv-filters button.active{border-color:#d6b16e;background:linear-gradient(145deg,#5c4528,#241d15);color:#f4d9a5}
+.inv-card{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:9px;align-items:center;padding:10px;margin:7px 0;border:1px solid #ffffff17;border-left:3px solid var(--rarity);border-radius:7px;background:linear-gradient(110deg,#242622,#111514 72%);box-shadow:0 5px 12px #0005}
+.inv-card.upgrade{border-color:#54c77a88;border-left-color:#58d17d;background:linear-gradient(110deg,#183323,#111815 75%);box-shadow:0 0 14px #35b76522}
+.inv-icon{width:40px;height:44px;border:1px solid var(--rarity);border-radius:6px;display:grid;place-items:center;background:#101313;font-size:22px;text-shadow:0 0 12px var(--rarity)}
+.inv-name{font:bold 12px Arial,sans-serif;color:var(--rarity);line-height:1.25}
+.inv-meta{font:9px Arial,sans-serif;color:#9e9a90;margin-top:4px}
+.inv-stats{font:10px Arial,sans-serif;color:#d7c7a8;margin-top:5px}
+.inv-badge{display:inline-block;margin-top:5px;padding:3px 6px;border-radius:3px;background:#1d6038;color:#8ef0a9;font:bold 8px Arial,sans-serif;letter-spacing:.08em}
+.inv-actions{display:flex;flex-direction:column;gap:5px}
+.inv-actions button{min-width:62px;padding:7px 6px;border-radius:4px;font-size:8px}
+.inv-actions .equip{border-color:#62bd7b;background:linear-gradient(#315c3d,#17291d);color:#b4f2c0}
+.inv-actions .sell{color:#c6a978;background:#27231d}
+.inv-empty{padding:30px 12px;text-align:center;border:1px dashed #71604466;border-radius:8px;color:#b3a78e;font:12px Arial,sans-serif;line-height:1.7}
+.gear-card{padding:12px;margin:8px 0;border:1px solid #ffffff1a;border-radius:7px;background:linear-gradient(110deg,#26251f,#111514)}
+.gear-slot{font:9px Arial,sans-serif;color:#a89c83;letter-spacing:.16em}
+.gear-title{font:bold 13px Arial,sans-serif;margin-top:5px}
+.gear-desc{font:10px Arial,sans-serif;color:#c5b697;margin-top:5px}
+.gear-card button{margin-top:9px;padding:7px 10px;border-radius:4px;font-size:9px}
+.compare-line{font:9px Arial,sans-serif;color:#9d9a90;margin-top:4px}
+.compare-up{color:#79df98}.compare-down{color:#e38c80}
+.inv-summary{display:flex;justify-content:space-between;padding:9px 10px;border:1px solid #a68a5b44;border-radius:6px;background:#171916;font:10px Arial,sans-serif;color:#c9b994;margin:8px 0}
+#panel{min-height:120px}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas><div id="shade"></div>
 <div id="ui">
  <div class="top">
-  <div><div class="brand">DARKFALL</div><div class="subtitle">THE ASHEN RIFT · ОХОТНИК · BUILD 0.6.0</div></div>
+  <div><div class="brand">DARKFALL</div><div class="subtitle">THE ASHEN RIFT · ОХОТНИК · BUILD 0.7.0</div></div>
   <div class="status">
    <div class="statusline"><span id="level">УРОВЕНЬ 1</span><span id="gold">0 ◈</span></div>
    <div id="hptext">ЗДОРОВЬЕ 100 / 100</div><div class="meter"><i id="hpbar"></i></div>
@@ -89,7 +121,7 @@ button:active{filter:brightness(1.35);transform:scale(.96)}button{cursor:pointer
 <div id="modal"><div class="sheet">
  <div class="sheethead"><h2 id="modalTitle">СНАРЯЖЕНИЕ</h2><button id="close">ЗАКРЫТЬ ✕</button></div>
  <div class="tabs"><button class="active" data-tab="gear">ЭКИПИРОВКА</button><button data-tab="bag">ИНВЕНТАРЬ</button><button data-tab="stats">ГЕРОЙ</button></div>
- <div id="panel"></div><div class="foot">Предметы подбираются автоматически, когда ты подходишь к ним. Редкость влияет на силу бонуса. Экипировку можно менять в любой момент вне боя или прямо в бою.</div>
+ <div id="panel"></div><div class="foot">✓ Зелёная отметка показывает предмет, который сильнее надетого. Сравнивай бонусы и собирай свой билд. Предметы подбираются автоматически.</div>
 </div></div>
 <script>
 (()=>{
@@ -104,10 +136,10 @@ const player={x:0,y:0,hp:100,maxHp:100,level:1,xp:0,nextXp:50,gold:0,baseDmg:16,
 const SAVE_KEY='darkfall_save_v1';let saveClock=0;
 function saveGame(){try{const data={player:{hp:player.hp,level:player.level,xp:player.xp,nextXp:player.nextXp,gold:player.gold,baseDmg:player.baseDmg},kills,bossThreshold,inventory,equipment};localStorage.setItem(SAVE_KEY,JSON.stringify(data))}catch(e){}}
 function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;const d=JSON.parse(raw);if(!d||!d.player)return;Object.assign(player,d.player);kills=Number(d.kills)||0;bossThreshold=Math.max(10,Number(d.bossThreshold)||10);inventory=Array.isArray(d.inventory)?d.inventory:[];if(d.equipment&&typeof d.equipment==='object')equipment=Object.assign(equipment,d.equipment);player.maxHp=stats().hp;player.hp=clamp(Number(player.hp)||player.maxHp,1,player.maxHp)}catch(e){console.warn('Save could not be loaded',e)}}
-loadGame();
 let enemies=[],arrows=[],loot=[],particles=[],numbers=[],inventory=[],equipment={Лук:null,Броня:null,Амулет:null};
 let joy={active:false,id:null,x:0,y:0,dx:0,dy:0},attackHeld=false,attackPointer=null,skillPointer=null;
 let kills=0,bossSpawned=false,boss=null,bossThreshold=10,spawnTimer=1,toastTimer=0,screenShake=0;
+loadGame();
 const rarity=[{name:'Обычный',color:'#c7c5bd',mult:1,weight:55},{name:'Магический',color:'#70a9ec',mult:1.35,weight:27},{name:'Редкий',color:'#e4c45c',mult:1.8,weight:14},{name:'Легендарный',color:'#ed914b',mult:2.5,weight:4}];
 const itemNames={Лук:['Лук следопыта','Костяной длинный лук','Тетива погибели','Сумрачный охотник','Клык ворона'],Броня:['Кожаный доспех','Плащ пепельного ветра','Шкура преисподней','Латы изгнанника'],Амулет:['Медный оберег','Клык волка','Знак забытого бога','Сердце разлома']};
 function say(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1900)}
@@ -139,20 +171,57 @@ $('skill').addEventListener('pointerdown',e=>{e.preventDefault();useSkill()});$(
 $('bag').addEventListener('pointerdown',e=>{e.preventDefault();openModal()});
 $('pause').addEventListener('pointerdown',e=>{e.preventDefault();if(modal){closeModal();return}paused=!paused;$('pause').textContent=paused?'▶':'Ⅱ';if(paused)openModal('ПАУЗА')});
 $('close').addEventListener('pointerdown',e=>{e.preventDefault();closeModal()});
-function openModal(tab='gear'){modal=true;paused=true;$('modal').style.display='flex';$('pause').textContent='▶';renderPanel(tab)}
+function openModal(tab='gear'){modal=true;paused=true;$('modal').style.display='flex';$('pause').textContent='▶';inventoryFilter='Все';renderPanel(tab)}
 function closeModal(){modal=false;paused=false;$('modal').style.display='none';$('pause').textContent='Ⅱ';last=performance.now();saveGame()}
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));renderPanel(b.dataset.tab)}));
-function renderPanel(tab){const panel=$('panel');panel.innerHTML='';$('modalTitle').textContent=tab==='gear'?'ЭКИПИРОВКА':tab==='bag'?'ИНВЕНТАРЬ':tab==='stats'?'ГЕРОЙ':'ПАУЗА';if(tab==='pause'){panel.innerHTML='<div class="empty">Передохни, охотник. Мир ждёт.</div>';return}
-if(tab==='stats'){const s=stats();panel.innerHTML='<div class="item"><span>Уровень героя</span><b>'+player.level+'</b></div><div class="item"><span>Урон</span><b>'+s.dmg+'</b></div><div class="item"><span>Здоровье</span><b>'+player.maxHp+'</b></div><div class="item"><span>Критический бонус</span><b>+'+s.crit+'</b></div><div class="item"><span>Уничтожено тварей</span><b>'+kills+'</b></div><div class="item"><span>Золото</span><b>'+player.gold+' ◈</b></div>';return}
-if(tab==='gear'){for(const slot of ['Лук','Броня','Амулет']){const it=equipment[slot],row=document.createElement('div');row.className='item';const left=document.createElement('div');left.innerHTML='<b>'+slot+'</b><div class="meta" style="color:'+(it?.color||'#999')+'">'+(it?it.name+' · '+bonusText(it):'Пустой слот')+'</div>';row.append(left);if(it){const btn=document.createElement('button');btn.textContent='СНЯТЬ';btn.onclick=()=>{inventory.unshift(it);equipment[slot]=null;updateHud();renderPanel('gear')};row.append(btn)}panel.append(row)}return}
-if(!inventory.length){panel.innerHTML='<div class="empty">Инвентарь пуст.<br>Уничтожай монстров — они оставляют добычу.</div>';return}
-inventory.forEach((it,i)=>{const row=document.createElement('div');row.className='item';const left=document.createElement('div');left.innerHTML='<b style="color:'+it.color+'">'+it.name+'</b><div class="meta">'+it.rarity+' · '+it.slot+' · '+bonusText(it)+'</div>';const btn=document.createElement('button');btn.textContent='НАДЕТЬ';btn.onclick=()=>{const old=equipment[it.slot];equipment[it.slot]=it;inventory.splice(i,1);if(old)inventory.unshift(old);updateHud();renderPanel('bag');say('ЭКИПИРОВКА ОБНОВЛЕНА')};row.append(left,btn);panel.append(row)})}
+let inventoryFilter='Все';
+function itemScore(it){return it.slot==='Лук'?it.dmg:it.slot==='Броня'?it.hp/3:it.crit*1.5}
+function equippedScore(slot){return equipment[slot]?itemScore(equipment[slot]):0}
+function isUpgrade(it){return itemScore(it)>equippedScore(it.slot)+.01}
+function itemIcon(slot){return slot==='Лук'?'🏹':slot==='Броня'?'🛡️':'🔮'}
+function signedCompare(it){const delta=itemScore(it)-equippedScore(it.slot);return delta>.01?'+'+delta.toFixed(1)+' к силе слота':delta<-.01?delta.toFixed(1)+' к силе слота':'Равно текущему предмету'}
+function renderPanel(tab){
+ const panel=$('panel');panel.innerHTML='';$('modalTitle').textContent=tab==='gear'?'СНАРЯЖЕНИЕ':tab==='bag'?'ИНВЕНТАРЬ':tab==='stats'?'ГЕРОЙ':'ПАУЗА';
+ if(tab==='pause'){panel.innerHTML='<div class="inv-empty">Передохни, охотник.<br>Пепел не убежит.</div><div class="inv-summary"><span>Уровень '+player.level+'</span><span>'+player.gold+' ◈</span></div>';return}
+ if(tab==='stats'){const s=stats();panel.innerHTML='<div class="inv-summary"><span>УРОВЕНЬ '+player.level+'</span><span>'+player.gold+' ◈</span></div><div class="gear-card"><div class="gear-slot">АТАКА</div><div class="gear-title">'+s.dmg+' ед. урона</div><div class="gear-desc">Базовый урон и бонусы экипировки</div></div><div class="gear-card"><div class="gear-slot">ЖИВУЧЕСТЬ</div><div class="gear-title">'+s.hp+' здоровья</div></div><div class="gear-card"><div class="gear-slot">АМУЛЕТ</div><div class="gear-title">+'+s.crit+' к критическому бонусу</div></div><div class="gear-card"><div class="gear-slot">ТРОФЕИ</div><div class="gear-title">'+kills+' поверженных тварей</div></div>';return}
+ if(tab==='gear'){
+  for(const slot of ['Лук','Броня','Амулет']){
+   const it=equipment[slot],card=document.createElement('div');card.className='gear-card';
+   card.innerHTML='<div class="gear-slot">'+slot.toUpperCase()+'</div><div class="gear-title" style="color:'+(it?it.color:'#777')+'">'+itemIcon(slot)+' '+(it?it.name:'Пустой слот')+'</div><div class="gear-desc">'+(it?it.rarity+' · '+bonusText(it):'Найди добычу в Пепельном разломе')+'</div>';
+   if(it){const btn=document.createElement('button');btn.textContent='СНЯТЬ ПРЕДМЕТ';btn.onclick=()=>{inventory.unshift(it);equipment[slot]=null;updateHud();saveGame();renderPanel('gear')};card.append(btn)}
+   const candidate=inventory.filter(x=>x.slot===slot).sort((a,b)=>itemScore(b)-itemScore(a))[0];
+   if(candidate){const cmp=document.createElement('div');cmp.className='compare-line '+(isUpgrade(candidate)?'compare-up':'');cmp.textContent=(isUpgrade(candidate)?'✓ УЛУЧШЕНИЕ: ':'ЛУЧШИЙ В СУМКЕ: ')+candidate.name+' · '+signedCompare(candidate);card.append(cmp)}
+   panel.append(card)
+  }return
+ }
+ const counts={'Все':inventory.length,'Лук':inventory.filter(x=>x.slot==='Лук').length,'Броня':inventory.filter(x=>x.slot==='Броня').length,'Амулет':inventory.filter(x=>x.slot==='Амулет').length};
+ const summary=document.createElement('div');summary.className='inv-summary';summary.innerHTML='<span>ПРЕДМЕТОВ: '+inventory.length+' / 60</span><span>УЛУЧШЕНИЙ: '+inventory.filter(isUpgrade).length+' ✓</span>';panel.append(summary);
+ const filters=document.createElement('div');filters.className='inv-filters';
+ for(const f of ['Все','Лук','Броня','Амулет']){const btn=document.createElement('button');btn.textContent=f.toUpperCase()+' · '+counts[f];btn.className=inventoryFilter===f?'active':'';btn.onclick=()=>{inventoryFilter=f;renderPanel('bag')};filters.append(btn)}panel.append(filters);
+ const heading=document.createElement('div');heading.className='inventory-head';heading.innerHTML='<span>ДОБЫЧА И СНАРЯЖЕНИЕ</span><span>ЛУЧШЕЕ СВЕРХУ</span>';panel.append(heading);
+ const list=inventory.map((it,index)=>({it,index})).filter(x=>inventoryFilter==='Все'||x.it.slot===inventoryFilter);
+ list.sort((a,b)=>Number(isUpgrade(b.it))-Number(isUpgrade(a.it))||itemScore(b.it)-itemScore(a.it));
+ if(!list.length){const empty=document.createElement('div');empty.className='inv-empty';empty.innerHTML=inventory.length?'В этой категории пока пусто.':'Сумка пуста.<br>Уничтожай монстров и подбирай добычу.';panel.append(empty);return}
+ for(const entry of list){
+  const it=entry.it,i=entry.index,upgrade=isUpgrade(it),card=document.createElement('div');card.className='inv-card'+(upgrade?' upgrade':'');card.style.setProperty('--rarity',it.color||'#c7c5bd');
+  const icon=document.createElement('div');icon.className='inv-icon';icon.textContent=itemIcon(it.slot);
+  const info=document.createElement('div'),name=document.createElement('div');name.className='inv-name';name.textContent=it.name;
+  const meta=document.createElement('div');meta.className='inv-meta';meta.textContent=it.rarity.toUpperCase()+' · '+it.slot.toUpperCase();
+  const bonus=document.createElement('div');bonus.className='inv-stats';bonus.textContent=bonusText(it);info.append(name,meta,bonus);
+  if(upgrade){const badge=document.createElement('div');badge.className='inv-badge';badge.textContent='✓ ЛУЧШЕ НАДЕТОГО';info.append(badge)}
+  else{const cmp=document.createElement('div');cmp.className='compare-line '+(equippedScore(it.slot)>itemScore(it)?'compare-down':'');cmp.textContent=signedCompare(it);info.append(cmp)}
+  const actions=document.createElement('div');actions.className='inv-actions';
+  const equip=document.createElement('button');equip.className='equip';equip.textContent=upgrade?'НАДЕТЬ ✓':'НАДЕТЬ';equip.onclick=()=>{const old=equipment[it.slot];equipment[it.slot]=it;inventory.splice(i,1);if(old)inventory.unshift(old);updateHud();saveGame();say('ЭКИПИРОВКА ОБНОВЛЕНА');renderPanel('bag')};
+  const sell=document.createElement('button');sell.className='sell';sell.textContent='ПРОДАТЬ';sell.onclick=()=>{player.gold+=Math.max(2,Math.round(itemScore(it)*1.5));inventory.splice(i,1);updateHud();saveGame();say('ПРЕДМЕТ ПРОДАН');renderPanel('bag')};
+  actions.append(equip,sell);card.append(icon,info,actions);panel.append(card)
+ }
+}
 function bonusText(it){return it.dmg?'+'+it.dmg+' к урону':it.hp?'+'+it.hp+' к здоровью':'+'+it.crit+' к крит. урону'}
 function update(dt){elapsed+=dt;player.attackCd=Math.max(0,player.attackCd-dt);player.dodgeCd=Math.max(0,player.dodgeCd-dt);player.skillCd=Math.max(0,player.skillCd-dt);player.ifr=Math.max(0,player.ifr-dt);if(joy.active){player.x+=joy.dx*175*dt;player.y+=joy.dy*175*dt;player.walk+=dt*10}if(attackHeld){player.attackCd=Math.max(0,player.attackCd-dt);attack()}
 spawnTimer-=dt;if(spawnTimer<=0&&enemies.length<(boss?9:7)&&!paused){spawnTimer=1.65;spawnEnemy(false)}
 for(const e of [...enemies]){e.phase+=dt*3;e.hitFlash=Math.max(0,(e.hitFlash||0)-dt);const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1;if(d>e.radius+14){e.x+=dx/d*e.speed*dt;e.y+=dy/d*e.speed*dt}e.cool-=dt;if(d<e.radius+17&&e.cool<=0){e.cool=e.boss?1.05:1.25;hurt(e)}}
 for(const a of [...arrows]){a.x+=a.vx*dt;a.y+=a.vy*dt;a.life-=dt;for(const e of [...enemies])if(!a.hit&&dist(a,e)<e.radius+8){a.hit=true;const crit=Math.random()<.08+a.crit*.004,damage=Math.round(a.damage*(crit?1.8:1));e.hp-=damage;e.hitFlash=.12;floatText(e.x,e.y-e.radius-8,damage+(crit?'!':''),crit?'#ffcf70':'#fff0c8');particle(a.x,a.y,crit?'#ffd27a':'#d7c4a0',5,55);if(e.hp<=0)killEnemy(e);break}if(a.life<=0||a.hit)arrows.splice(arrows.indexOf(a),1)}
-for(const l of [...loot]){l.phase+=dt*2;if(dist(player,l)<35){inventory.unshift(l.item);loot.splice(loot.indexOf(l),1);say('ПОДОБРАНО · '+l.item.name)}}
+for(const l of [...loot]){l.phase+=dt*2;if(dist(player,l)<35){if(inventory.length<60){inventory.unshift(l.item);say('ПОДОБРАНО · '+l.item.name)}else{player.gold+=5;say('СУМКА ПОЛНА · +5 ◈')}loot.splice(loot.indexOf(l),1);saveGame()}}
 for(const p of [...particles]){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(.08,dt);p.vy*=Math.pow(.08,dt);p.life-=dt;if(p.life<=0)particles.splice(particles.indexOf(p),1)}
 for(const n of [...numbers]){n.y-=30*dt;n.life-=dt;if(n.life<=0)numbers.splice(numbers.indexOf(n),1)}
 screenShake=Math.max(0,screenShake-dt);saveClock+=dt;if(saveClock>4){saveClock=0;saveGame()}updateHud();if(boss){$('bossfill').style.width=(boss.hp/boss.maxHp*100)+'%'}
