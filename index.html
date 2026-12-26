@@ -193,7 +193,7 @@ function renderPanel(tab){
  if(tab==='gear'){
   for(const slot of ['Лук','Броня','Амулет']){
    const it=equipment[slot],card=document.createElement('div');card.className='gear-card';
-   card.innerHTML='<div class="gear-slot">'+slot.toUpperCase()+'</div><div class="gear-title" style="color:'+(it?it.color:'#777')+'">'+itemIcon(slot)+' '+(it?it.name:'Пустой слот')+'</div><div class="gear-desc">'+(it?it.rarity+' · '+bonusText(it):'Найди добычу в Пепельном разломе')+'</div>';
+   card.innerHTML='<div class="gear-slot">'+slot.toUpperCase()+'</div><div class="gear-title" style="color:'+(it?it.color:'#777')+'">'+itemIcon(slot)+' '+(it?it.name:'Пустой слот')+'</div><div class="gear-desc">'+(it?it.rarity+' · '+bonusText(it):'Найди добычу в Пепельном разломе')+'</div>';const visual=document.createElement('div');visual.className='gear-visual';visual.style.setProperty('--gear',it?it.color:'#555');visual.innerHTML='<i class="gear-swatch" style="background:'+(it?it.color:'#252525')+'"></i><span>'+(it?'НАДЕТО · ВИДНО НА ГЕРОЕ':'СЛОТ НЕ ЗАНЯТ')+'</span>';card.append(visual);
    if(it){const btn=document.createElement('button');btn.textContent='СНЯТЬ ПРЕДМЕТ';btn.onclick=()=>{inventory.unshift(it);equipment[slot]=null;updateHud();saveGame();renderPanel('gear')};card.append(btn)}
    const candidate=inventory.filter(x=>x.slot===slot).sort((a,b)=>itemScore(b)-itemScore(a))[0];
    if(candidate){const cmp=document.createElement('div');cmp.className='compare-line '+(isUpgrade(candidate)?'compare-up':'');cmp.textContent=(isUpgrade(candidate)?'✓ УЛУЧШЕНИЕ: ':'ЛУЧШИЙ В СУМКЕ: ')+candidate.name+' · '+signedCompare(candidate);card.append(cmp)}
