@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>DARKFALL</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101311;color:#eee;font-family:Arial,sans-serif;touch-action:none}
+#world{position:fixed;inset:0;width:100%;height:100%;z-index:0;touch-action:none}
+#hud{position:fixed;inset:0;z-index:2;pointer-events:none;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 12px)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.logo{font: bold 20px Georgia,serif;letter-spacing:4px;color:#e5c27b;text-shadow:0 2px 6px #000}
+.stats{width:145px;background:#101113eF;border:1px solid #80623c;border-radius:9px;padding:8px;font-size:11px;box-shadow:0 3px 14px #000}
+.bar{height:7px;background:#352a29;border-radius:8px;margin:4px 0 6px;overflow:hidden}.fill{height:100%;background:#c33;width:100%}.xp{background:#d5a83f}
+.controls{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 14px);left:12px;right:12px;display:flex;align-items:end;justify-content:space-between;pointer-events:none}
+button{pointer-events:auto;border:2px solid #987343;color:#f5dfb1;background:linear-gradient(#49331e,#17120e);box-shadow:0 4px 14px #000b;font-weight:bold;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none}
+#move{width:112px;height:112px;border-radius:50%;font-size:12px;background:radial-gradient(#41433c,#151916);border-color:#9c906e}
+#attack{width:82px;height:82px;border-radius:50%;font-size:25px;background:radial-gradient(#713d22,#21120e);border-color:#d29b50}
+#bag{width:58px;height:50px;border-radius:10px;font-size:12px}
+#dash{width:48px;height:48px;border-radius:50%;font-size:20px}
+.right{display:flex;align-items:end;gap:9px;pointer-events:auto}
+#hint{position:absolute;top:21%;left:10%;right:10%;text-align:center;font-size:13px;color:#e4d3aa;text-shadow:0 2px 5px #000}
+#toast{position:absolute;top:34%;left:50%;transform:translateX(-50%);background:#100e0e;border:1px solid #b18b52;border-radius:8px;padding:9px 13px;color:#f4d69a;font-size:13px;white-space:nowrap;opacity:0;transition:opacity .2s}
+#modal{display:none;position:fixed;z-index:5;inset:0;background:#000c;align-items:center;justify-content:center;padding:18px}
+.sheet{width:min(440px,100%);max-height:80vh;overflow:auto;background:#171716;border:1px solid #a17b48;border-radius:12px;padding:16px}
+.sheet h2{color:#e5c27b;font: bold 18px Georgia;margin:0 0 12px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid #ffffff20;font-size:13px}
+.item button{border-radius:7px;padding:7px 9px}
+.close{width:100%;padding:12px;border-radius:8px;margin-top:12px}
+.small{color:#aaa;font-size:11px;margin-top:10px;line-height:1.4}
+</style>
+</head>
+<body>
+<canvas id="world"></canvas>
+<div id="hud">
+ <div class="top">
+  <div><div class="logo">DARKFALL</div><div style="font-size:10px;letter-spacing:2px;color:#aaa;margin-top:3px">ОХОТНИК · ПЕПЕЛЬНЫЙ РАЗЛОМ</div></div>
+  <div class="stats"><div style="display:flex;justify-content:space-between"><b id="level">УРОВЕНЬ 1</b><b id="gold">0 ◈</b></div><div id="hptext">ЖИЗНИ 100 / 100</div><div class="bar"><div id="hpbar" class="fill"></div></div><div id="xptext">ОПЫТ 0 / 40</div><div class="bar"><div id="xpbar" class="fill xp" style="width:0%"></div></div></div>
+ </div>
+ <div id="hint">Удерживай левую кнопку для движения.<br>Удерживай 🏹 для стрельбы.</div><div id="toast"></div>
+ <div class="controls">
+  <button id="move">УДЕРЖИВАЙ<br>ДЛЯ ХОДЬБЫ</button>
+  <div class="right"><button id="bag">🎒<br>СУМКА</button><button id="dash">➤</button><button id="attack">🏹</button></div>
+ </div>
+</div>
+<div id="modal"><div class="sheet"><h2>СНАРЯЖЕНИЕ И ДОБЫЧА</h2><div id="equipment"></div><div id="items"></div><div class="small">Подбирай добычу, подходя к светящимся предметам. Надевай найденное снаряжение.</div><button class="close" id="close">ЗАКРЫТЬ</button></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('world'),c=canvas.getContext('2d');
+let w=0,h=0,dpr=1,last=0;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=w*dpr;canvas.height=h*dpr;canvas.style.width=w+'px';canvas.style.height=h+'px';c.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const p={x:0,y:0,hp:100,max:100,level:1,xp:0,next:40,gold:0,atk:13,ifr:0,cd:0,dash:0};
+let enemies=[],loot=[],bag=[],gear={Лук:null,Броня:null,Амулет:null},moveVec={x:0,y:0},moving=false,shooting=false,spawn=0,kills=0,toastTimer=0;
+const tiers=[['Обычный','common','#ddd',55,1],['Магический','magic','#70aaff',27,1.3],['Редкий','rare','#f3d34f',14,1.7],['Легендарный','legendary','#ff9842',4,2.5]];
+function say(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,1500)}
+function hud(){$('level').textContent='УРОВЕНЬ '+p.level;$('gold').textContent=p.gold+' ◈';$('hptext').textContent='ЖИЗНИ '+Math.ceil(p.hp)+' / '+p.max;$('hpbar').style.width=(p.hp/p.max*100)+'%';$('xptext').textContent='ОПЫТ '+p.xp+' / '+p.next;$('xpbar').style.width=(p.xp/p.next*100)+'%'}
+function makeItem(){let r=Math.random()*100,t=tiers[0];for(let q of tiers){r-=q[3];if(r<0){t=q;break}}let slot=['Лук','Броня','Амулет'][Math.floor(Math.random()*3)],stat=Math.floor((p.level*2+rnd(2,7))*t[4]);return {slot,name:({Лук:['Короткий лук','Костяной лук','Гибельная тетива','Сумрачный охотник'],Броня:['Кожаный жилет','Плащ следопыта','Шкура преисподней'],Амулет:['Медный оберег','Клык волка','Знак забытого бога']})[slot][Math.floor(Math.random()*({Лук:4,Броня:3,Амулет:3})[slot])],tier:t,stat}}
+function spawnEnemy(){let a=rnd(0,Math.PI*2),r=Math.max(w,h)*.6+80,boss=kills>0&&kills%10===0&&Math.random()<.25;enemies.push({x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r,hp:boss?120+p.level*20:35+p.level*8,max:boss?120+p.level*20:35+p.level*8,boss,spd:boss?32:48,dmg:boss?17:8,cd:0})}
+function nearest(){let best=null,bd=Infinity;for(let e of enemies){let d=distance(p,e);if(d<bd){bd=d;best=e}}return best}
+function kill(e){kills++;p.xp+=e.boss?40:12;p.gold+=e.boss?25:2;if(Math.random()<(e.boss?.98:.45)){let it=makeItem();loot.push({x:e.x,y:e.y,item:it});say(it.tier[0]+' предмет выпал!')}enemies=enemies.filter(x=>x!==e);if(p.xp>=p.next){p.xp-=p.next;p.level++;p.next=Math.floor(p.next*1.35);p.max+=12;p.hp=p.max;p.atk+=3;say('НОВЫЙ УРОВЕНЬ: '+p.level)}hud()}
+function shoot(){if(p.cd>0)return;p.cd=.32;let e=nearest();if(!e)return;if(distance(p,e)<360){e.hp-=p.atk+(gear.Лук?.stat||0);if(e.hp<=0)kill(e)}}
+function attackStart(e){e.preventDefault();shooting=true;shoot()}
+function attackEnd(){shooting=false}
+$('attack').addEventListener('pointerdown',attackStart);['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(ev=>$('attack').addEventListener(ev,attackEnd));
+$('attack').addEventListener('click',e=>{e.preventDefault();shoot()});
+function moveStart(e){e.preventDefault();moving=true;moveAt(e)}
+function moveAt(e){let r=$('move').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy);if(len<8){dx=0;dy=-1;len=1}moveVec={x:dx/len,y:dy/len}}
+function moveEnd(){moving=false;moveVec={x:0,y:0}}
+$('move').addEventListener('pointerdown',e=>{moveStart(e);try{$('move').setPointerCapture(e.pointerId)}catch(_){}});
+$('move').addEventListener('pointermove',e=>{if(moving)moveAt(e)});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>$('move').addEventListener(ev,moveEnd));
+// Touch events as a fallback for embedded iOS browsers.
+$('move').addEventListener('touchstart',e=>{e.preventDefault();moving=true;let t=e.touches[0];moveAt(t)},{passive:false});
+$('move').addEventListener('touchmove',e=>{if(!moving)return;e.preventDefault();moveAt(e.touches[0])},{passive:false});
+['touchend','touchcancel'].forEach(ev=>$('move').addEventListener(ev,moveEnd));
+$('dash').addEventListener('click',()=>{if(p.dash>0)return;p.dash=2;let v=moveVec;if(!moving){let e=nearest();if(e){let d=distance(p,e)||1;v={x:(p.x-e.x)/d,y:(p.y-e.y)/d}}else v={x:0,y:-1}}p.x+=v.x*125;p.y+=v.y*125;p.ifr=.4});
+function openBag(){renderBag();$('modal').style.display='flex'}function closeBag(){$('modal').style.display='none'}
+$('bag').addEventListener('click',openBag);$('close').addEventListener('click',closeBag);
+function renderBag(){let eq=$('equipment');eq.innerHTML='';Object.entries(gear).forEach(([s,it])=>{let d=document.createElement('div');d.className='item';d.textContent=s+': '+(it?it.name+' +'+it.stat:'пусто');eq.append(d)});let box=$('items');box.innerHTML='';if(!bag.length){box.textContent='Пока нет добычи — охоться на демонов.';return}bag.forEach((it,i)=>{let d=document.createElement('div');d.className='item';let name=document.createElement('span');name.innerHTML='<b style="color:'+it.tier[2]+'">'+it.name+'</b><br><small>'+it.slot+' · '+it.tier[0]+' · +'+it.stat+'</small>';let b=document.createElement('button');b.textContent='НАДЕТЬ';b.onclick=()=>{let old=gear[it.slot];gear[it.slot]=it;bag.splice(i,1);if(old)bag.unshift(old);p.atk=13+(gear.Лук?.stat||0);p.max=100+p.level*12+(gear.Броня?.stat||0)*2;p.hp=Math.min(p.hp,p.max);hud();renderBag()};d.append(name,b);box.append(d)})}
+function update(dt){p.cd=Math.max(0,p.cd-dt);p.dash=Math.max(0,p.dash-dt);p.ifr=Math.max(0,p.ifr-dt);if(moving){p.x+=moveVec.x*155*dt;p.y+=moveVec.y*155*dt}if(shooting)shoot();spawn-=dt;if(spawn<=0&&enemies.length<8){spawn=1.3;spawnEnemy()}for(let e of [...enemies]){let dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;if(d>24){e.x+=dx/d*e.spd*dt;e.y+=dy/d*e.spd*dt}e.cd-=dt;if(d<25&&e.cd<=0){e.cd=1.1;if(p.ifr<=0){p.hp-=e.dmg;p.ifr=.5;if(p.hp<=0){p.hp=p.max;p.x=0;p.y=0;p.gold=Math.max(0,p.gold-10);say('Отступление! Потеряно 10 ◈')}hud()}}}for(let l of [...loot])if(distance(p,l)<40){bag.unshift(l.item);loot=loot.filter(x=>x!==l);say('Подобрано: '+l.item.name)}}
+function draw(){c.clearRect(0,0,w,h);c.fillStyle='#191e1b';c.fillRect(0,0,w,h);let ox=w/2-p.x,oy=h*.49-p.y;for(let y=-50;y<h+50;y+=50)for(let x=-50;x<w+50;x+=50){let xx=((x+ox*.25)%50+50)%50,yy=((y+oy*.25)%50+50)%50;c.fillStyle=((Math.floor((x+ox*.25)/50)+Math.floor((y+oy*.25)/50))%2)?'#1b211e':'#20231f';c.fillRect(xx,yy,48,48)}for(let i=0;i<30;i++){let x=(i*127+ox*.15)%(w+30),y=(i*83+oy*.15)%(h+30);c.fillStyle='#34342d';c.fillRect((x+w+30)%(w+30), (y+h+30)%(h+30),7,3)}
+for(let e of enemies){let x=e.x+ox,y=e.y+oy;c.fillStyle='#0009';c.beginPath();c.ellipse(x,y+12,17,6,0,0,7);c.fill();c.fillStyle=e.boss?'#873c2e':'#694239';c.beginPath();c.arc(x,y,e.boss?21:13,0,7);c.fill();c.fillStyle=e.boss?'#e0804b':'#b96c51';c.beginPath();c.arc(x-3,y-4,e.boss?12:7,0,7);c.fill();c.fillStyle='#461b1b';c.fillRect(x-15,y-25,30,4);c.fillStyle='#d54d37';c.fillRect(x-15,y-25,30*Math.max(0,e.hp/e.max),4);if(e.boss){c.fillStyle='#f0bd76';c.font='10px Arial';c.textAlign='center';c.fillText('ПЕПЕЛЬНЫЙ ПАЛАЧ',x,y-32)}}
+for(let l of loot){let x=l.x+ox,y=l.y+oy;c.shadowBlur=15;c.shadowColor=l.item.tier[2];c.fillStyle=l.item.tier[2];c.beginPath();c.moveTo(x,y-9);c.lineTo(x+8,y);c.lineTo(x,y+9);c.lineTo(x-8,y);c.fill();c.shadowBlur=0}
+let x=w/2,y=h*.49;c.fillStyle='#0009';c.beginPath();c.ellipse(x,y+14,18,7,0,0,7);c.fill();c.fillStyle='#324a4a';c.beginPath();c.arc(x,y,14,0,7);c.fill();c.fillStyle='#d7b783';c.beginPath();c.arc(x,y-4,7,0,7);c.fill();c.strokeStyle='#e2c47e';c.lineWidth=3;c.beginPath();c.arc(x+10,y,10,-1.2,1.2);c.stroke();c.fillStyle='#f1d8a2';c.font='11px Arial';c.textAlign='center';c.fillText('ОХОТНИК',x,y-25)}
+function frame(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(frame)}
+hud();say('Охота началась! Держи кнопку движения и стреляй.');requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
